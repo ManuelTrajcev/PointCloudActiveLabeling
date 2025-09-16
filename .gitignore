@@ -3,3 +3,5 @@ data/
 data/**
 .idea
 RESULTS/
+scripts/checkpoints
+scripts/.idea

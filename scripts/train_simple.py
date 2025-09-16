@@ -3,7 +3,6 @@ import numpy as np
 from model import placeholder_inputs, get_model, get_loss
 from dataloader import make_dataset
 
-# --- Parameters ---
 BATCH_SIZE = 8
 NUM_POINT = 2048
 NUM_EPOCHS = 2   # for testing

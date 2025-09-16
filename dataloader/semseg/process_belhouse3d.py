@@ -27,7 +27,7 @@ if __name__ == "__main__":
     META_PATH = config['DATA']['META_FILE']
     DATA_PATH = config['DATA']['RAW_DIR']
     DST_PATH = config['DATA']['PROCESSED_DIR']
-    
+
     # Create train, val and test folders
     if len(config['TRAIN']['HOUSES']) > 0:
         TRAIN_ROOM_PATH = os.path.join(DST_PATH, 'train', 'rooms')
@@ -44,10 +44,10 @@ if __name__ == "__main__":
         if not os.path.exists(TEST_ROOM_PATH): os.makedirs(TEST_ROOM_PATH)
         TEST_BLOCK_PATH = os.path.join(DST_PATH, 'test', 'blocks')
         if not os.path.exists(TEST_BLOCK_PATH): os.makedirs(TEST_BLOCK_PATH)
-    
+
     # Create meta data file
     DST_META_PATH = os.path.join(DST_PATH, 'meta')
-    if not os.path.exists(DST_META_PATH): os.makedirs(DST_META_PATH)    
+    if not os.path.exists(DST_META_PATH): os.makedirs(DST_META_PATH)
     PKL_MAP_FILE = os.path.join(DST_META_PATH, 'map.pkl')
 
     # Metadata file mapping
@@ -64,7 +64,7 @@ if __name__ == "__main__":
 
     with open(PKL_MAP_FILE, 'wb') as f:
         pickle.dump([CLASS_LABELS, LABEL2CLASS, CLASS2COLOR], f, pickle.HIGHEST_PROTOCOL)
-    
+
     # Process house folders
     for folder in os.listdir(DATA_PATH):
         print('\nProcessing folder : ', folder)
@@ -78,11 +78,15 @@ if __name__ == "__main__":
             out_filename = folder+'_floor'+f_split[0] + '_'+''.join(f_split[1:])+'.npy'
             if folder in config['TRAIN']['HOUSES']:
                 room_out_filepath = os.path.join(TRAIN_ROOM_PATH, out_filename)
+                print("Train folder : ", folder)
             elif folder in config['VAL']['HOUSES']:
                 room_out_filepath = os.path.join(VAL_ROOM_PATH, out_filename)
+                print("Val folder : ", folder)
             elif folder in config['TEST']['HOUSES']:
                 room_out_filepath = os.path.join(TEST_ROOM_PATH, out_filename)
+                print("Test folder : ", folder)
             else:
+                print("Unknown folder : ", folder)
                 continue
             point_cloud = PyntCloud.from_file(file_path)
 
@@ -91,7 +95,7 @@ if __name__ == "__main__":
             points = points.assign(label=-1)
             for (r,g,b), label in COLOR2LABEL.items():
                 class_value = LABEL2CLASS[label]
-                points.loc[(points['red']==r) & (points['green']==g) & (points['blue']==b), 
+                points.loc[(points['red']==r) & (points['green']==g) & (points['blue']==b),
                         'label'] = class_value
             points = points[['x','y','z','label']]
 
@@ -101,22 +105,23 @@ if __name__ == "__main__":
             points['z'] = points['z'].div(100)
             points = points.to_numpy()
             np.save(room_out_filepath, points)
-    
+            print(f"✅ Saved ROOM file: {room_out_filepath}, shape={points.shape}")
+
             # Split rooms to blocks
             if folder in config['TRAIN']['HOUSES']:
-                blocks_list = room2blocks(points, block_size=config['BLOCK']['SIZE'], 
-                                                stride=config['BLOCK']['STRIDE'], 
+                blocks_list = room2blocks(points, block_size=config['BLOCK']['SIZE'],
+                                                stride=config['BLOCK']['STRIDE'],
                                                 min_npts=config['BLOCK']['MIN_NPTS'])
                 block_out_folderpath = TRAIN_BLOCK_PATH
             elif folder in config['VAL']['HOUSES']:
-                blocks_list = room2blocksamples(points, block_size=config['BLOCK']['SIZE'], 
-                                                stride=config['BLOCK']['STRIDE'], 
+                blocks_list = room2blocksamples(points, block_size=config['BLOCK']['SIZE'],
+                                                stride=config['BLOCK']['STRIDE'],
                                                 min_npts=config['BLOCK']['MIN_NPTS'],
                                                 sample_num_point=config['BLOCK']['NPTS'])
                 block_out_folderpath = VAL_BLOCK_PATH
             elif folder in config['TEST']['HOUSES']:
-                blocks_list = room2blocksamples(points, block_size=config['BLOCK']['SIZE'], 
-                                                stride=config['BLOCK']['STRIDE'], 
+                blocks_list = room2blocksamples(points, block_size=config['BLOCK']['SIZE'],
+                                                stride=config['BLOCK']['STRIDE'],
                                                 min_npts=config['BLOCK']['MIN_NPTS'],
                                                 sample_num_point=config['BLOCK']['NPTS'])
                 block_out_folderpath = TEST_BLOCK_PATH
@@ -125,10 +130,11 @@ if __name__ == "__main__":
             # Save blocks
             for i, block_data in enumerate(blocks_list):
                 block_filename = out_filename[:-4] + '_block_' + str(i) + '.npy'
-                np.save(os.path.join(block_out_folderpath, block_filename), block_data)
+                block_filepath = os.path.join(block_out_folderpath, block_filename)
+                np.save(block_filepath, block_data)
+                print(f"   ✅ Saved BLOCK file: {block_filepath}, shape={block_data.shape}")
 
                 # === End for loop classes ===
             # === End for loop blocks ===
         # === End for loop rooms ===
     # === End for loop houses ===
-
